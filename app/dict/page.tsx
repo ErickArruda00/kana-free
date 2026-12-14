@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Lookup from "@/components/lookup";
 
-export default function LookupPage() {
+export default function DictPage() {
   return (
     <div className="shell">
       <main className="stage lookup-stage">

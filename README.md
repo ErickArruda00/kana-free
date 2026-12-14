@@ -63,8 +63,9 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Lookup (words + kanji): `/lookup`  
-APIs: `GET /api/dict/search?q=食べる` · `GET /api/kanji?q=猫&page=1&pageSize=48`
+Dictionary (words + kanji): `/dict`  
+APIs: `GET /api/dict/search?q=食べる` · `GET /api/kanji?q=猫&page=1&pageSize=48`  
+Practice pools: `GET /api/practice/kanji` · `GET /api/practice/vocab`
 
 ### Other commands
 

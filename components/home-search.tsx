@@ -46,8 +46,8 @@ export default function HomeSearch() {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const lookupHref = query.trim()
-    ? `/lookup?q=${encodeURIComponent(query.trim())}`
-    : "/lookup";
+    ? `/dict?q=${encodeURIComponent(query.trim())}`
+    : "/dict";
 
   useEffect(() => {
     const q = query.trim();

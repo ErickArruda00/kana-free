@@ -1,13 +1,5 @@
-import HomeSearch from "@/components/home-search";
-import Practice from "@/components/practice";
+import HomeShell from "@/components/home-shell";
 
 export default function Home() {
-  return (
-    <div className="shell">
-      <HomeSearch />
-      <main className="stage">
-        <Practice />
-      </main>
-    </div>
-  );
+  return <HomeShell />;
 }
