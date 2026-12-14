@@ -73,10 +73,10 @@ export default function SiteFooter() {
               </li>
             ))}
           </ul>
+        </div>
 
-          <p className="site-footer-heading site-footer-heading-spaced">
-            About
-          </p>
+        <div className="site-footer-col">
+          <p className="site-footer-heading">About</p>
           <ul className="site-footer-list">
             {aboutLinks.map((link) => (
               <li key={link.label}>

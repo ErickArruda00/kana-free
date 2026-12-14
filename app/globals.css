@@ -48,8 +48,9 @@ body {
   width: min(100%, 72rem);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 1.75rem 2rem;
+  grid-template-columns: 1.5fr 0.85fr 0.85fr 1fr;
+  gap: 1.75rem 1.5rem;
+  align-items: start;
 }
 
 .site-footer-logo {
@@ -82,10 +83,6 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: color-mix(in oklab, var(--ink) 45%, transparent);
-}
-
-.site-footer-heading-spaced {
-  margin-top: 1.15rem;
 }
 
 .site-footer-list {
@@ -172,12 +169,22 @@ body {
 
 @media (max-width: 800px) {
   .site-footer-grid {
-    grid-template-columns: 1fr;
-    gap: 1.35rem;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem 1.35rem;
+  }
+
+  .site-footer-brand {
+    grid-column: 1 / -1;
   }
 
   .site-footer-tagline {
     max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-footer-grid {
+    grid-template-columns: 1fr;
   }
 }
 
