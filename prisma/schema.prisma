@@ -1,0 +1,85 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// JMDict entry (one lexical item / "word")
+model Word {
+  id       String    @id
+  writings Writing[]
+  readings Reading[]
+  senses   Sense[]
+
+  @@map("words")
+}
+
+/// Kanji / orthographic forms
+model Writing {
+  id     Int      @id @default(autoincrement())
+  wordId String
+  text   String
+  common Boolean  @default(false)
+  tags   String[] @default([])
+
+  word Word @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([text])
+  @@index([common, text])
+  @@map("writings")
+}
+
+/// Kana readings
+model Reading {
+  id             Int      @id @default(autoincrement())
+  wordId         String
+  text           String
+  common         Boolean  @default(false)
+  tags           String[] @default([])
+  appliesToKanji String[] @default([])
+
+  word Word @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([text])
+  @@index([common, text])
+  @@map("readings")
+}
+
+/// Meaning group (part of speech + glosses)
+model Sense {
+  id             String   @id
+  wordId         String
+  position       Int
+  partOfSpeech   String[] @default([])
+  misc           String[] @default([])
+  field          String[] @default([])
+  dialect        String[] @default([])
+  info           String[] @default([])
+  appliesToKanji String[] @default([])
+  appliesToKana  String[] @default([])
+
+  word    Word    @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  glosses Gloss[]
+
+  @@index([wordId, position])
+  @@map("senses")
+}
+
+/// English (or other) gloss / definition line
+model Gloss {
+  id      Int     @id @default(autoincrement())
+  senseId String
+  lang    String  @default("eng")
+  text    String
+  type    String?
+
+  sense Sense @relation(fields: [senseId], references: [id], onDelete: Cascade)
+
+  @@index([text])
+  @@index([lang, text])
+  @@map("glosses")
+}

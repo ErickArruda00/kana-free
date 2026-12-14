@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# JMDict source dump (import locally; do not ship in the repo)
+jmdict*.json
 
 # vercel
 .vercel

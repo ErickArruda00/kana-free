@@ -40,6 +40,7 @@ jobs:
           cd "$DEPLOY_PATH"
           echo "commit $(git -C "$GITHUB_WORKSPACE" log --oneline -1)"
 
+          # sobe Postgres (volume persistente) + app
           docker compose up -d --build
 
           ok=0

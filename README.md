@@ -2,7 +2,7 @@
 
 Web app for practicing **hiragana** and **katakana**: a Japanese character appears and you type its sound in romaji.
 
-No account, no saved progress — everything runs in the browser.
+Kana practice runs in the browser. Dictionary lookup uses PostgreSQL via the Next.js API.
 
 ---
 
@@ -14,58 +14,77 @@ No account, no saved progress — everything runs in the browser.
 - Score counter during the session
 - Interactive charts with romaji on hover / focus
 - Accent columns (dakuten / handakuten) that expand on hover
+- JMDict dictionary API (writings, readings, meanings)
+
 ---
 
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 20 or later
 - npm (bundled with Node.js)
-
-For Docker: [Docker](https://www.docker.com/) and Docker Compose.
+- Docker (Postgres + optional app container)
 
 ---
 
 ## Getting started
 
-### Local development
+### 1. Install
 
 ```bash
 npm install
+cp .env.example .env
+```
+
+### 2. Start Postgres
+
+```bash
+docker network create web   # once, if it does not exist yet
+docker compose up -d db
+```
+
+### 3. Create tables and import JMDict
+
+Place `jmdict-eng-3.6.2.json` in the project root (gitignored), then:
+
+```bash
+npm run db:migrate
+npm run db:import
+```
+
+### 4. Dev server
+
+```bash
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Production build
+Dictionary search: `GET /api/dict/search?q=食べる`
+
+### Other commands
 
 ```bash
-npm run build
-npm run start
-```
-
-### Linting
-
-```bash
+npm run build      # prisma generate + production build
+npm run start      # run production build
 npm run lint
+npm run db:push    # push schema without a migration (dev shortcut)
 ```
 
 ---
 
-## Docker
-
-Multi-stage image with a Next.js standalone build. The container serves the app on port **3003**:
+## Docker (full stack)
 
 ```bash
-docker network create web   # once, if it does not exist yet
+docker network create web   # once, if needed
 docker compose up --build -d
 ```
 
-Open [http://localhost:3003](http://localhost:3003).
+App: [http://localhost:3003](http://localhost:3003) · Postgres host port: **5433**
 
-To stop:
+Import into the running DB from the host (with `.env` pointing at `localhost:5433`):
 
 ```bash
-docker compose down
+npm run db:import
 ```
 
 ---
@@ -74,21 +93,24 @@ docker compose down
 
 | Technology | Role |
 | --- | --- |
-| [Next.js](https://nextjs.org/) 16 | React framework (App Router) |
+| [Next.js](https://nextjs.org/) 16 | App Router + API |
 | [React](https://react.dev/) 19 | UI |
 | [TypeScript](https://www.typescriptlang.org/) | Static typing |
 | [Tailwind CSS](https://tailwindcss.com/) 4 | Styling |
-| Docker | Container deployment |
+| [Prisma](https://www.prisma.io/) | ORM |
+| PostgreSQL 16 | Dictionary storage |
+| Docker | Containers |
 
 ---
 
 ## Project structure
 
 ```
-app/                 # Routes and layout (Next.js App Router)
+app/                 # Routes, layout, API
 components/          # Practice UI and kana charts
 data/                # Kana data and charts
+lib/                 # Prisma client
+prisma/              # Schema and migrations
+scripts/             # JMDict import
 public/              # Static assets
-Dockerfile           # Multi-stage build (standalone)
-docker-compose.yml   # Local orchestration
 ```

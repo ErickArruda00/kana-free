@@ -1,14 +1,42 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: kana-free-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kana
+      POSTGRES_PASSWORD: kana
+      POSTGRES_DB: kana
+    ports:
+      - "5433:5432"
+    volumes:
+      - kana_pg:/var/lib/postgresql/data
+    networks:
+      - web
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kana -d kana"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   kana-free:
     build: .
     container_name: kana-free
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kana:kana@db:5432/kana?schema=public
     expose:
       - "3000"
     ports:
       - "3003:3000"
     networks:
       - web
+
+volumes:
+  kana_pg:
 
 networks:
   web:
