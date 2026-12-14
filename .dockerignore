@@ -16,5 +16,8 @@ npm-debug.log*
 .vercel
 coverage
 jmdict*.json
+kanjidic*.json
+kradfile*.json
+radkfile*.json
 .env
 .env.*

@@ -4,6 +4,89 @@ import { prisma } from "@/lib/prisma";
 const MAX_Q = 64;
 const LIMIT = 20;
 
+type WordRow = {
+  id: string;
+  writings: { text: string; common: boolean; tags: string[] }[];
+  readings: { text: string; common: boolean; tags: string[] }[];
+  senses: {
+    position: number;
+    partOfSpeech: string[];
+    misc: string[];
+    glosses: { lang: string; text: string; type: string | null }[];
+  }[];
+};
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isCommon(word: WordRow) {
+  return (
+    word.writings.some((w) => w.common) || word.readings.some((r) => r.common)
+  );
+}
+
+function headText(word: WordRow) {
+  return (
+    word.writings.find((w) => w.common)?.text ??
+    word.writings[0]?.text ??
+    word.readings.find((r) => r.common)?.text ??
+    word.readings[0]?.text ??
+    ""
+  );
+}
+
+function allGlosses(word: WordRow) {
+  return word.senses.flatMap((s) => s.glosses.map((g) => g.text));
+}
+
+/** Lower is better. */
+function rankWord(word: WordRow, q: string): number {
+  const qLower = q.toLowerCase();
+  const common = isCommon(word);
+  const head = headText(word);
+  const glosses = allGlosses(word);
+  const primary = glosses[0]?.toLowerCase() ?? "";
+
+  const exactJp =
+    word.writings.some((w) => w.text === q) ||
+    word.readings.some((r) => r.text === q);
+  if (exactJp) return (common ? 0 : 10) + head.length / 100;
+
+  const prefixJp =
+    word.writings.some((w) => w.text.startsWith(q)) ||
+    word.readings.some((r) => r.text.startsWith(q));
+
+  const exactGloss = glosses.some((g) => g.toLowerCase() === qLower);
+  const primaryExact = primary === qLower;
+  const primaryStarts =
+    primary === qLower ||
+    primary.startsWith(`${qLower};`) ||
+    primary.startsWith(`${qLower},`) ||
+    primary.startsWith(`${qLower} `) ||
+    primary.startsWith(`${qLower}/`);
+
+  const wordRe = new RegExp(`(^|[^a-z])${escapeRegExp(qLower)}([^a-z]|$)`, "i");
+  const wholeWordGloss = glosses.some((g) => wordRe.test(g));
+
+  // English: exact primary gloss on a common short word beats everything else.
+  if (primaryExact && common) return 20 + head.length / 100;
+  if (exactGloss && common) return 25 + head.length / 100;
+  if (primaryStarts && common) return 30 + head.length / 100;
+  if (primaryExact) return 35 + head.length / 100;
+  if (exactGloss) return 40 + head.length / 100;
+
+  // Japanese prefix (ねこ → 猫 before 猫又)
+  if (prefixJp && common) return 50 + head.length;
+  if (prefixJp) return 60 + head.length;
+
+  if (primaryStarts) return 70 + head.length / 100;
+  if (wholeWordGloss && common) return 80 + head.length / 100;
+  if (wholeWordGloss) return 90 + head.length / 100;
+
+  return 200 + head.length;
+}
+
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get("q") ?? "").trim();
   if (!q || q.length > MAX_Q) {
@@ -18,74 +101,52 @@ export async function GET(request: NextRequest) {
     ? Math.min(Math.max(1, Math.floor(limitParam)), 50)
     : LIMIT;
 
-  // Exact match first (fastest path via B-tree), then prefix.
-  const [exactWritings, exactReadings, prefixWritings, prefixReadings] =
-    await Promise.all([
-      prisma.writing.findMany({
-        where: { text: q },
-        orderBy: [{ common: "desc" }, { text: "asc" }],
-        take: limit,
-        select: { wordId: true, text: true, common: true },
-      }),
-      prisma.reading.findMany({
-        where: { text: q },
-        orderBy: [{ common: "desc" }, { text: "asc" }],
-        take: limit,
-        select: { wordId: true, text: true, common: true },
-      }),
-      prisma.writing.findMany({
-        where: { text: { startsWith: q }, NOT: { text: q } },
-        orderBy: [{ common: "desc" }, { text: "asc" }],
-        take: limit,
-        select: { wordId: true, text: true, common: true },
-      }),
-      prisma.reading.findMany({
-        where: { text: { startsWith: q }, NOT: { text: q } },
-        orderBy: [{ common: "desc" }, { text: "asc" }],
-        take: limit,
-        select: { wordId: true, text: true, common: true },
-      }),
-    ]);
+  const likePrefix = `${q}%`;
+  const pattern = `\\y${escapeRegExp(q)}\\y`;
 
-  const rankedIds: string[] = [];
-  const seen = new Set<string>();
-  for (const row of [
-    ...exactWritings,
-    ...exactReadings,
-    ...prefixWritings,
-    ...prefixReadings,
-  ]) {
-    if (seen.has(row.wordId)) continue;
-    seen.add(row.wordId);
-    rankedIds.push(row.wordId);
-    if (rankedIds.length >= limit) break;
-  }
+  const [jpIds, glossIds] = await Promise.all([
+    prisma.$queryRaw<{ wordId: string }[]>`
+      SELECT DISTINCT "wordId" FROM (
+        (
+          SELECT "wordId", (text = ${q}) AS exact, common, LENGTH(text) AS len
+          FROM writings
+          WHERE text = ${q} OR text LIKE ${likePrefix}
+          ORDER BY exact DESC, common DESC, len ASC
+          LIMIT ${limit * 5}
+        )
+        UNION ALL
+        (
+          SELECT "wordId", (text = ${q}) AS exact, common, LENGTH(text) AS len
+          FROM readings
+          WHERE text = ${q} OR text LIKE ${likePrefix}
+          ORDER BY exact DESC, common DESC, len ASC
+          LIMIT ${limit * 5}
+        )
+      ) AS jp
+    `,
+    prisma.$queryRaw<{ wordId: string }[]>`
+      SELECT DISTINCT s."wordId" AS "wordId"
+      FROM glosses g
+      JOIN senses s ON s.id = g."senseId"
+      WHERE g.lang = 'eng'
+        AND (
+          lower(g.text) = lower(${q})
+          OR g.text ~* ${pattern}
+        )
+      LIMIT ${limit * 8}
+    `,
+  ]);
 
-  // Fallback: English gloss contains (slower; only if little JP hit)
-  if (rankedIds.length < Math.min(5, limit)) {
-    const glossHits = await prisma.gloss.findMany({
-      where: {
-        lang: "eng",
-        text: { contains: q, mode: "insensitive" },
-      },
-      take: limit,
-      select: { sense: { select: { wordId: true } } },
-    });
-    for (const hit of glossHits) {
-      const id = hit.sense.wordId;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      rankedIds.push(id);
-      if (rankedIds.length >= limit) break;
-    }
-  }
+  const candidateIds = [
+    ...new Set([...jpIds, ...glossIds].map((r) => r.wordId)),
+  ];
 
-  if (rankedIds.length === 0) {
+  if (candidateIds.length === 0) {
     return NextResponse.json({ q, results: [] });
   }
 
-  const words = await prisma.word.findMany({
-    where: { id: { in: rankedIds } },
+  const words = (await prisma.word.findMany({
+    where: { id: { in: candidateIds } },
     include: {
       writings: { orderBy: [{ common: "desc" }, { text: "asc" }] },
       readings: { orderBy: [{ common: "desc" }, { text: "asc" }] },
@@ -94,25 +155,25 @@ export async function GET(request: NextRequest) {
         include: { glosses: { orderBy: { id: "asc" } } },
       },
     },
-  });
+  })) as WordRow[];
 
-  const byId = new Map(words.map((w) => [w.id, w]));
-  const results = rankedIds
-    .map((id) => byId.get(id))
-    .filter(Boolean)
-    .map((w) => ({
-      id: w!.id,
-      writings: w!.writings.map((x) => ({
+  const ranked = words
+    .map((w) => ({ w, score: rankWord(w, q) }))
+    .sort((a, b) => a.score - b.score || a.w.id.localeCompare(b.w.id))
+    .slice(0, limit)
+    .map(({ w }) => ({
+      id: w.id,
+      writings: w.writings.map((x) => ({
         text: x.text,
         common: x.common,
         tags: x.tags,
       })),
-      readings: w!.readings.map((x) => ({
+      readings: w.readings.map((x) => ({
         text: x.text,
         common: x.common,
         tags: x.tags,
       })),
-      senses: w!.senses.map((s) => ({
+      senses: w.senses.map((s) => ({
         partOfSpeech: s.partOfSpeech,
         misc: s.misc,
         glosses: s.glosses.map((g) => ({
@@ -123,5 +184,5 @@ export async function GET(request: NextRequest) {
       })),
     }));
 
-  return NextResponse.json({ q, results });
+  return NextResponse.json({ q, results: ranked });
 }

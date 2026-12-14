@@ -34,8 +34,11 @@ yarn-error.log*
 .env*
 !.env.example
 
-# JMDict source dump (import locally; do not ship in the repo)
+# Dictionary source dumps (import locally; do not ship in the repo)
 jmdict*.json
+kanjidic*.json
+kradfile*.json
+radkfile*.json
 
 # vercel
 .vercel

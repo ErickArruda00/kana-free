@@ -22,6 +22,9 @@ const jp = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "Kana Free",
   description: "Practice hiragana and katakana by typing romaji.",
+  icons: {
+    icon: "/japan.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

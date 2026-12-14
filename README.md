@@ -44,12 +44,16 @@ docker compose up -d db
 
 ### 3. Create tables and import JMDict
 
-Place `jmdict-eng-3.6.2.json` in the project root (gitignored), then:
+Place the dictionary dumps in the project root (gitignored), then:
 
 ```bash
 npm run db:migrate
-npm run db:import
+npm run db:import        # JMDict words
+npm run db:import:kanji  # KANJIDIC2 + KRAD/RADK
 ```
+
+Required files: `jmdict-eng-x.x.x.json`, `kanjidic2-en-x.x.x.json`, `kradfile-x.x.x.json`, `radkfile-x.x.x.json`.
+https://github.com/scriptin/jmdict-simplified
 
 ### 4. Dev server
 
@@ -59,7 +63,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Dictionary search: `GET /api/dict/search?q=食べる`
+Lookup (words + kanji): `/lookup`  
+APIs: `GET /api/dict/search?q=食べる` · `GET /api/kanji?q=猫&page=1&pageSize=48`
 
 ### Other commands
 

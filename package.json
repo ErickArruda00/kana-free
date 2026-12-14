@@ -10,7 +10,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "db:import": "tsx scripts/import-jmdict.ts"
+    "db:import": "tsx scripts/import-jmdict.ts",
+    "db:import:kanji": "tsx scripts/import-kanji.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

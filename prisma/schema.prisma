@@ -83,3 +83,79 @@ model Gloss {
   @@index([lang, text])
   @@map("glosses")
 }
+
+/// Single character from KANJIDIC2
+model Kanji {
+  literal     String  @id
+  ucs         String?
+  grade       Int?
+  strokeCount Int
+  frequency   Int?
+  jlptLevel   Int?
+
+  readings   KanjiReading[]
+  meanings   KanjiMeaning[]
+  components KanjiComponent[]
+
+  @@index([strokeCount])
+  @@index([jlptLevel])
+  @@index([frequency])
+  @@map("kanji")
+}
+
+/// On / kun / other readings for a kanji
+model KanjiReading {
+  id           Int     @id @default(autoincrement())
+  kanjiLiteral String
+  type         String // ja_on | ja_kun | pinyin | korean_r | korean_h | vietnam | …
+  value        String
+  onType       String?
+  status       String?
+
+  kanji Kanji @relation(fields: [kanjiLiteral], references: [literal], onDelete: Cascade)
+
+  @@index([value])
+  @@index([type, value])
+  @@index([kanjiLiteral])
+  @@map("kanji_readings")
+}
+
+/// Meaning / gloss for a kanji (usually English)
+model KanjiMeaning {
+  id           Int    @id @default(autoincrement())
+  kanjiLiteral String
+  lang         String @default("en")
+  value        String
+
+  kanji Kanji @relation(fields: [kanjiLiteral], references: [literal], onDelete: Cascade)
+
+  @@index([value])
+  @@index([lang, value])
+  @@index([kanjiLiteral])
+  @@map("kanji_meanings")
+}
+
+/// Radical / component index (RADKFILE)
+model Radical {
+  character   String  @id
+  strokeCount Int?
+  code        String?
+
+  components KanjiComponent[]
+
+  @@index([strokeCount])
+  @@map("radicals")
+}
+
+/// Kanji ↔ radical/component (KRADFILE / RADKFILE join)
+model KanjiComponent {
+  kanjiLiteral     String
+  radicalCharacter String
+
+  kanji   Kanji   @relation(fields: [kanjiLiteral], references: [literal], onDelete: Cascade)
+  radical Radical @relation(fields: [radicalCharacter], references: [character], onDelete: Cascade)
+
+  @@id([kanjiLiteral, radicalCharacter])
+  @@index([radicalCharacter])
+  @@map("kanji_components")
+}
