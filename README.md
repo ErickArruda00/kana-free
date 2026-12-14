@@ -14,8 +14,6 @@ No account, no saved progress — everything runs in the browser.
 - Score counter during the session
 - Interactive charts with romaji on hover / focus
 - Accent columns (dakuten / handakuten) that expand on hover
-- UI in English and Portuguese (Brazil)
-
 ---
 
 ## Prerequisites
@@ -89,7 +87,7 @@ docker compose down
 ```
 app/                 # Routes and layout (Next.js App Router)
 components/          # Practice UI and kana charts
-data/                # Kana data, charts, and i18n
+data/                # Kana data and charts
 public/              # Static assets
 Dockerfile           # Multi-stage build (standalone)
 docker-compose.yml   # Local orchestration
