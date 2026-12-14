@@ -2,6 +2,14 @@ services:
   kana-free:
     build: .
     container_name: kana-free
-    ports:
-      - "3000:3000"
     restart: unless-stopped
+    expose:
+      - "3000"
+    ports:
+      - "3003:3000"
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

@@ -55,13 +55,14 @@ npm run lint
 
 ## Docker
 
-Multi-stage image with a Next.js standalone build. The container serves the app on port **3000**:
+Multi-stage image with a Next.js standalone build. The container serves the app on port **3003**:
 
 ```bash
+docker network create web   # once, if it does not exist yet
 docker compose up --build -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3003](http://localhost:3003).
 
 To stop:
 

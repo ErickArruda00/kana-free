@@ -1,0 +1,62 @@
+# Deploy no lab Arruda (erick@serv) a cada push na main.
+# Usa self-hosted runner neste servidor — Actions na nuvem não alcança a rede local.
+#
+# Label do runner: lab-arruda
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-kana-free
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, lab-arruda]
+    timeout-minutes: 30
+    env:
+      DEPLOY_PATH: /home/erick/Desktop/projects/kana-free
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sincronizar e subir
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$DEPLOY_PATH"
+          # espelha o checkout no diretório permanente do app
+          find "$DEPLOY_PATH" -mindepth 1 -maxdepth 1 \
+            ! -name node_modules ! -name .next ! -name .git \
+            -exec rm -rf {} +
+          cp -a ./ "$DEPLOY_PATH"/
+          rm -rf "$DEPLOY_PATH/.git" "$DEPLOY_PATH/node_modules" "$DEPLOY_PATH/.next"
+
+          cd "$DEPLOY_PATH"
+          echo "commit $(git -C "$GITHUB_WORKSPACE" log --oneline -1)"
+
+          docker compose up -d --build
+
+          ok=0
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3003/ || echo 000)
+            echo "tentativa $i → $code"
+            if [ "$code" = "200" ]; then
+              ok=1
+              break
+            fi
+            sleep 3
+          done
+
+          if [ "$ok" != 1 ]; then
+            echo "!! site não respondeu 200 em ~90s"
+            docker compose logs --tail 80 || true
+            exit 1
+          fi
+
+          echo "✓ deploy ok → http://127.0.0.1:3003 / https://kana.arrudalab.com.br"
