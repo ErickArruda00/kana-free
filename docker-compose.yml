@@ -36,7 +36,10 @@ services:
       - web
 
 volumes:
+  # Reuses the volume that already has the JMDict import
   kana_pg:
+    external: true
+    name: kana_pg
 
 networks:
   web:
