@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Lookup from "@/components/lookup";
+import SiteFooter from "@/components/site-footer";
 
 export default function DictPage() {
   return (
@@ -9,6 +10,7 @@ export default function DictPage() {
           <Lookup />
         </Suspense>
       </main>
+      <SiteFooter />
     </div>
   );
 }
